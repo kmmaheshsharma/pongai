@@ -1,0 +1,130 @@
+<html>
+<head>
+    <title>Pong: Unbeatable AI</title>
+    <style>
+        body { background-color: #808000; display: flex; flex-direction: column; align-items: center; color: white; font-family: 'Courier New', Courier, monospace; margin: 0; }
+        #game-container { position: relative; margin-top: 50px; }
+        canvas { border: 4px solid #555; background-color: #000; display: none; box-shadow: 0 0 20px rgba(255,0,0,0.2); }
+        .menu-overlay { 
+            position: absolute; top: 0; left: -450 ; width: 900px; height: 500px; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.9); border: 4px solid white;
+        }
+        button {
+            padding: 12px 40px; margin: 10px; font-size: 18px; cursor: pointer;
+            background: none; border: 2px solid white; color: white; font-weight: bold;
+        }
+        button:hover { background: white; color: black; }
+        .hard-btn:hover { border-color: red; color: red; }
+    </style>
+</head>
+<body>
+
+    <h1>Dare To Get A Point In GOD LEVEL</h1>
+
+    <div id="game-container">
+        <div id="main-menu" class="menu-overlay">
+            <h1>PONG</h1>
+            <button onclick="showDifficulty()">START</button>
+        </div>
+
+        <div id="difficulty-menu" class="menu-overlay" style="display:none;">
+            <h2>SELECT DIFFICULTY</h2>
+            <button onclick="startGame(0.1)">CHILL (EASY)</button>
+            <button onclick="startGame(0.5)">VIBE (MEDIUM)</button>
+            <button class="hard-btn" onclick="startGame(1.5)">GOD MODE (HARD)</button>
+        </div>
+
+        <canvas id="pongCanvas" width="800" height="400"></canvas>
+    </div>
+
+<script>
+    const canvas = document.getElementById("pongCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let ball = { x: 400, y: 200, radius: 8, dx: 5, dy: 5 };
+    let player = { y: 160, score: 0 };
+    let ai = { y: 160, score: 0 };
+    let aiEase = 0.1; 
+    const paddleWidth = 10, paddleHeight = 80;
+
+    function showDifficulty() {
+        document.getElementById("main-menu").style.display = "none";
+        document.getElementById("difficulty-menu").style.display = "flex";
+    }
+
+    function startGame(diff) {
+        aiEase = diff;
+        document.getElementById("difficulty-menu").style.display = "none";
+        canvas.style.display = "block";
+        resetBall();
+        gameLoop();
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+        let rect = canvas.getBoundingClientRect();
+        player.y = e.clientY - rect.top - paddleHeight / 2;
+    });
+
+    function resetBall() {
+        ball.x = 400; ball.y = 200;
+        ball.dx = (Math.random() > 0.5 ? 6 : -6);
+        ball.dy = (Math.random() > 0.5 ? 6 : -6);
+    }
+
+    function update() {
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        if (ball.y < 0 || ball.y > canvas.height) ball.dy *= -1;
+
+      
+        let targetY = canvas.height / 2; 
+        if (ball.dx > 0) {
+            // Predict position
+            targetY = ball.y; 
+        }
+        
+        let aiCenter = ai.y + paddleHeight / 2;
+        // The higher the aiEase, the faster and more accurately it tracks
+        if (aiCenter < targetY - 10) ai.y += (10 * aiEase);
+        if (aiCenter > targetY + 10) ai.y -= (10 * aiEase);
+
+        // Paddle Collisions
+        if (ball.x < 20 && ball.y > player.y && ball.y < player.y + paddleHeight) {
+            ball.dx = Math.abs(ball.dx) * 1.1; // Speed up
+        }
+        if (ball.x > 780 && ball.y > ai.y && ball.y < ai.y + paddleHeight) {
+            ball.dx = -Math.abs(ball.dx) * 1.1;
+        }
+
+        if (ball.x < 0) { ai.score++; resetBall(); }
+        if (ball.x > 800) { player.score++; resetBall(); }
+    }
+
+    function draw() {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.fillStyle = "white";
+        ctx.font = "20px Arial";
+        ctx.fillText(`YOU: ${player.score}`, 100, 30);
+        ctx.fillText(`CPU: ${ai.score}`, 650, 30);
+
+        ctx.fillRect(10, player.y, paddleWidth, paddleHeight);
+        ctx.fillRect(780, ai.y, paddleWidth, paddleHeight);
+        
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2);
+        ctx.fillStyle = "cyan";
+        ctx.fill();
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+</script>
+</body>
+</html>
